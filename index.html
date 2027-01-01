@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html><head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="purple">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LiteChat NG">
+<style>
+body{font-family:Arial;text-align:center;padding:15px;max-width:500px;margin:auto}
+button{background:purple;color:white;padding:10px 18px;border:none;border-radius:8px;margin:2px}
+input{padding:12px;width:70%;border-radius:8px;border:1px solid gray}
+#message{font-weight:bold}
+#messages{height:320px;overflow-y:auto;border-radius:14px;padding:6px;background-size:cover;background-position:center}
+#messages p{padding:10px;border-radius:12px}
+#messages img{max-width:100%;border-radius:12px;margin-top:6px}
+#messages audio{width:100%;margin-top:6px}
+.me{background:#d9fdd3;text-align:right;margin-left:60px;color:black}
+.other{background:#e8f0fe;text-align:left;margin-right:60px;color:black}
+.mention{background:#fff3cd!important;border:3px solid orange}
+.sticker{font-size:60px;line-height:1.2}
+#profile{width:60px;height:60px;background:purple;color:white;border-radius:50%;font-size:30px;line-height:60px;margin:auto;background-size:cover;background-position:center}
+#online{background:#f3e8ff;color:black;padding:10px;border-radius:12px;text-align:left}
+#online img{width:26px;height:26px;border-radius:50%;vertical-align:middle}
+#announce{background:orange;color:black;padding:12px;border-radius:12px;font-weight:bold;display:none;margin:8px 0}
+#birthdayBox{background:#ffe4ec;color:black;padding:10px;border-radius:12px;font-weight:bold;display:none;margin:8px 0}
+#stories{display:flex;gap:12px;overflow-x:auto;padding:10px 2px;text-align:center}
+.story{cursor:pointer;min-width:64px}
+.story img{width:58px;height:58px;border-radius:50%;object-fit:cover;border:3px solid deeppink}
+.story div{font-size:12px}
+#storyView{display:none;background:black;color:white;padding:12px;border-radius:14px;margin:8px 0}
+#storyView img{max-width:100%;border-radius:12px}
+#board{display:none;background:#fff8e1;color:black;padding:12px;border-radius:12px;text-align:left;margin:8px 0}
+.row{display:flex;gap:8px;align-items:center}
+#chatInput{flex:1;width:auto}
+#searchInput{width:90%;margin:8px 0}
+#statusInput{width:60%}
+.roomBtn{background:gray}
+.activeRoom{background:purple}
+.del{cursor:pointer;margin-left:8px}
+.seen{color:blue;font-weight:bold;margin-left:6px}
+#unread{background:red;color:white;padding:6px 12px;border-radius:20px;display:none;font-weight:bold}
+#replyBar{background:#fff3cd;color:black;padding:10px;border-radius:10px;text-align:left;display:none;margin:8px 0}
+#pinned{background:#ffe4ec;color:black;padding:10px;border-radius:10px;text-align:left;display:none;margin:8px 0;font-weight:bold}
+.avatarBtn{background:white;font-size:22px;padding:6px 10px}
+.stickerBtn{background:white;font-size:30px;padding:4px 8px}
+.dateDiv{background:gray;color:white;padding:5px 12px;border-radius:20px;display:inline-block;margin:10px 0;font-size:13px}
+.dmName{cursor:pointer;text-decoration:underline}
+.voteBtn{background:green;padding:6px 12px}
+.recording{background:red!important}
+.expireOn{background:red!important}
+</style></head><body>
+<h1>LiteChat NG</h1><p>Chat More, Spend Less Data</p>
+<button onclick="shareApp()" style="background:green">🔗 Share LiteChat</button>
+<button onclick="installApp()" style="background:blue">📱 Install App</button>
+<button onclick="darkMode()">🌙 Dark Mode</button><br><br>
+<button onclick="changeTheme('blue')" style="background:blue">Blue</button>
+<button onclick="changeTheme('green')" style="background:green">Green</button>
+<button onclick="changeTheme('deeppink')" style="background:deeppink">Pink</button>
+<button onclick="changeTheme('purple')" style="background:purple">Purple</button><br><br>
+<div id="joinForm">
+<input id="name" placeholder="Enter your name"><br><br>
+<input type="tel" id="phone" placeholder="Enter phone number" maxlength="11"><br><br>
+<button onclick="joinChat()">Join LiteChat</button></div>
+<p id="message"></p>
+<div id="chat" style="display:none">
+<div id="profile">?</div>
+<button onclick="document.getElementById('profileFile').click()" style="background:teal">📷 Profile Photo</button>
+<input type="file" id="profileFile" accept="image/*" style="display:none" onchange="uploadProfile(this)"><br>
+<p>Choose avatar:</p>
+<button class="avatarBtn" onclick="setAvatar('😎')">😎</button>
+<button class="avatarBtn" onclick="setAvatar('🦁')">🦁</button>
+<button class="avatarBtn" onclick="setAvatar('⚽')">⚽</button>
+<button class="avatarBtn" onclick="setAvatar('👑')">👑</button>
+<button class="avatarBtn" onclick="setAvatar('🌟')">🌟</button><br>
+<input id="statusInput" placeholder="💬 Your status e.g. I dey available" maxlength="50">
+<button onclick="setStatus()">Set</button>
+<div id="announce"></div>
+<div id="birthdayBox"></div>
+<button onclick="setAnnouncement()" style="background:orange;color:black">📢 Announcement</button>
+<button onclick="showBlocked()" style="background:gray">🚫 Blocked</button>
+<button onclick="document.getElementById('storyFile').click()" style="background:deeppink">📸 Add Story</button>
+<input type="file" id="storyFile" accept="image/*" style="display:none" onchange="uploadStory(this)">
+<button onclick="showBoard()" style="background:gold;color:black">🏆 Leaderboard</button>
+<button onclick="setBirthday()" style="background:deeppink">🎂 Birthday</button>
+<button onclick="document.getElementById('wallFile').click()" style="background:teal">🖼️ Wallpaper</button>
+<input type="file" id="wallFile" accept="image/*" style="display:none" onchange="uploadWallpaper(this)"><br>
+<button onclick="setWallpaper('')" style="background:gray">No Wallpaper</button>
+<button onclick="setWallpaper('linear-gradient(#e8f5e9,#c8e6c9)')" style="background:green">🟢</button>
+<button onclick="setWallpaper('linear-gradient(#e3f2fd,#bbdefb)')" style="background:blue">🔵</button>
+<button onclick="setWallpaper('linear-gradient(#fce4ec,#f8bbd0)')" style="background:deeppink">🌸</button>
+<button onclick="setWallpaper('linear-gradient(#fff8e1,#ffecb3)')" style="background:orange">🟡</button><br>
+<button onclick="changeTextSize(-2)" style="background:gray">🔠 A-</button>
+<button onclick="changeTextSize(2)" style="background:gray">🔠 A+</button>
+<button onclick="downloadChat()" style="background:blue">💾 Download Chat</button>
+<div id="stories"></div>
+<div id="storyView"></div>
+<div id="board"></div>
+<h2 id="roomTitle">🌍 General Room</h2>
+<span id="unread" onclick="clearUnread()"></span><br>
+<button class="roomBtn activeRoom" id="btnGeneral" onclick="switchRoom('messages','🌍 General Room','btnGeneral')">🌍 General</button>
+<button class="roomBtn" id="btnFriends" onclick="switchRoom('chat_friends','👥 Friends Room','btnFriends')">👥 Friends</button>
+<button class="roomBtn" id="btnFootball" onclick="switchRoom('chat_football','⚽ Football Room','btnFootball')">⚽ Football</button>
+<span id="customRooms"></span>
+<button onclick="createRoom()" style="background:green">🏠 Create / Join Room</button>
+<p style="color:gray">Type translate + sentence 🔄 e.g. translate I dey go house</p>
+<div id="online"></div>
+<div id="pinned"></div>
+<p id="counter">Messages sent: 0</p>
+<input id="searchInput" placeholder="🔍 Search message or name..." oninput="loadMessages()">
+<div id="messages" onclick="clearUnread()"></div>
+<p id="typing" style="display:none;color:gray;text-align:left">LiteBot is typing...</p>
+<button onclick="startCall()" style="background:green">📞 Call</button>
+<button onclick="createPoll()" style="background:green">🗳️ Poll</button>
+<button onclick="playGame()" style="background:orange">🎲 Game</button>
+<button onclick="startQuiz()" style="background:blue">🧠 Quiz</button>
+<button onclick="shareLocation()" style="background:teal">📍 Location</button>
+<button onclick="document.getElementById('photoFile').click()" style="background:teal">📸 Photo</button>
+<input type="file" id="photoFile" accept="image/*" style="display:none" onchange="uploadPhoto(this)">
+<button id="expireBtn" onclick="toggleExpire()" style="background:gray">⏳ Disappear OFF</button>
+<button onclick="clearChat()" style="background:red">🧹 Clear Chat</button><br>
+<button class="stickerBtn" onclick="sendSticker('😂')">😂</button>
+<button class="stickerBtn" onclick="sendSticker('🔥')">🔥</button>
+<button class="stickerBtn" onclick="sendSticker('👑')">👑</button>
+<button class="stickerBtn" onclick="sendSticker('❤️')">❤️</button>
+<button class="stickerBtn" onclick="sendSticker('⚽')">⚽</button>
+<button class="stickerBtn" onclick="sendSticker('🎉')">🎉</button><br>
+<button onclick="quickReply('Hello')">Hello</button>
+<button onclick="quickReply('How far?')">How far?</button>
+<button onclick="quickReply('weather')">🌦️ Weather</button>
+<button onclick="quickReply('proverb')">🇳🇬 Proverb</button>
+<button onclick="quickReply('translate I dey go house')">🔄 Translate</button>
+<button onclick="quickReply('Bye')">Bye</button><br>
+<button onclick="addEmoji('😂')">😂</button>
+<button onclick="addEmoji('❤️')">❤️</button>
+<button onclick="addEmoji('👍')">👍</button>
+<button onclick="addEmoji('@')">🔔 @</button><br>
+<div id="replyBar"></div>
+<div class="row">
+<button onclick="voiceType()" style="background:orange">🎤</button>
+<button id="recBtn" onclick="toggleRecord()" style="background:green">🎙️</button>
+<input id="chatInput" placeholder="Type message..." oninput="setTyping()" onkeydown="if(event.key=='Enter')sendMessage()">
+<button onclick="sendMessage()">Send</button>
+</div><br>
+<button onclick="leaveChat()" style="background:red">Leave Chat</button></div>
+<script>
+let count=0
+let room='messages'
+let lastCount=-1
+let unread=0
+let replyTo=''
+let isTyping=false
+let typingTimer=null
+let othersOnline=false
+let installPrompt=null
+let recorder=null
+let recChunks=[]
+let recTimer=null
+let expireMode=false
+let lastList=[]
+let currentQuiz=null
+let textSize=parseInt(localStorage.getItem('textSize')||'16')
+let myRooms=JSON.parse(localStorage.getItem('myRooms')||'[]')
+let avatar=localStorage.getItem('avatar')||'😎'
+let profilePic=localStorage.getItem('profilePic')||''
+let blocked=JSON.parse(localStorage.getItem('blocked')||'[]')
+let statusText=localStorage.getItem('status')||''
+let birthday=localStorage.getItem('birthday')||''
+let wallpaper=localStorage.getItem('wallpaper')||''
+let BASE='https://litechatng-default-rtdb.firebaseio.com/'
+function DB(){return BASE+room+'.json'}
+function myName(){return document.getElementById('name').value}
+function expireField(){return expireMode?{expires:Date.now()+60000}:{}}
+function changeTextSize(d){
+textSize=Math.max(12,Math.min(24,textSize+d))
+localStorage.setItem('textSize',textSize)
+applyTextSize()
+alert('🔠 Text size: '+textSize)}
+function applyTextSize(){document.getElementById('messages').style.fontSize=textSize+'px'}
+function downloadChat(){
+if(lastList.length==0){alert('💾 No message to download');return}
+let lines=['LiteChat NG - '+document.getElementById('roomTitle').innerText,'']
+for(let i=0;i<lastList.length;i++){
+let m=lastList[i][1]
+let when=new Date(m.time).toLocaleString()
+let txt=m.photo?'[Photo]':m.voice?'[Voice note]':m.text
+lines.push('['+when+'] '+m.name+': '+txt)}
+let blob=new Blob([lines.join('\n')],{type:'text/plain'})
+let a=document.createElement('a')
+a.href=URL.createObjectURL(blob)
+a.download='litechat-'+room+'.txt'
+a.click()
+URL.revokeObjectURL(a.href)
+alert('💾 Chat don download!')}
+function translateBot(text){
+let s=' '+text.toLowerCase().replace('translate','').trim()+' '
+if(s.trim()=='')return '🔄 Type: translate + sentence e.g. translate I dey go house'
+let dict=[
+['how far','how are you'],['wetin','what'],['dey','is/am/are'],['na','is'],['no be','is not'],
+['pikin','child'],['wahala','trouble'],['chop','eat'],['house','home'],['go','going to'],
+['come','come'],['sabi','know'],['waka','walk/go'],['yarn','talk'],['gist','chat/story'],
+['small small','little by little'],['now now','right now'],['abi','right?'],['sha','anyway'],
+['o',''],['i','I'],['you','you'],['we','we'],['dem','they'],['im','his/her'],['my','my'],
+['fine','fine'],['tire','tired'],['hungry','hungry'],['money','money'],['work','work']]
+for(let i=0;i<dict.length;i++){
+s=s.split(' '+dict[i][0]+' ').join(' '+dict[i][1]+' ')}
+return '🔄 English: '+s.trim().replace(/\s+/g,' ')}
+async function startCall(){
+let code=clean(room)+Math.floor(1000+Math.random()*9000)
+let link='https://meet.jit.si/LiteChatNG-'+code
+await postMsg('📞 Voice/Video call don start! Join here: '+link)
+if(confirm('📞 Call link don send for chat!\nOpen call now?'))window.open(link,'_blank')}
+function setWallpaper(w){
+wallpaper=w
+localStorage.setItem('wallpaper',w)
+applyWallpaper()}
+function applyWallpaper(){
+let box=document.getElementById('messages')
+if(!wallpaper){box.style.background='';box.style.backgroundImage='none'}
+else if(wallpaper.startsWith('data:')){box.style.backgroundImage='url('+wallpaper+')'}
+else{box.style.background=wallpaper}}
+function uploadWallpaper(input){
+let file=input.files[0]
+if(!file)return
+let img=new Image()
+img.onload=function(){
+let canvas=document.createElement('canvas')
+let scale=Math.min(1,400/img.width)
+canvas.width=img.width*scale;canvas.height=img.height*scale
+canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height)
+setWallpaper(canvas.toDataURL('image/jpeg',0.5))
+input.value=''
+alert('🖼️ Wallpaper don set!')}
+img.onerror=function(){alert('❌ No fit read photo')}
+img.src=URL.createObjectURL(file)}
+function proverbBot(){
+let p=[
+'🇳🇬 Proverb: Pikin wey say im mama no go sleep, im sef no go sleep.',
+'🇳🇬 Proverb: Na small small bird dey build nest.',
+'🇳🇬 Proverb: Person wey dey for ground no dey fear fall.',
+'🇳🇬 Proverb: Water wey you go drink no go flow pass you.',
+'🇳🇬 Proverb: Monkey no fine, but im mama like am.',
+'🇳🇬 Proverb: If you no know where rain start beat you, you no go know where e stop.',
+'🇳🇬 Proverb: Cow wey no get tail, na God dey drive fly for am.',
+'🇳🇬 Proverb: Na who dey alive dey chop life.']
+return p[Math.floor(Math.random()*p.length)]}
+function shareLocation(){
+if(!navigator.geolocation){alert('📍 Location no work for this browser');return}
+alert('📍 Dey find your location...')
+navigator.geolocation.getCurrentPosition(async function(pos){
+let lat=pos.coords.latitude.toFixed(5)
+let lon=pos.coords.longitude.toFixed(5)
+await postMsg('📍 My location: https://maps.google.com/?q='+lat+','+lon)
+alert('📍 Location don send!')},
+function(){alert('📍 Allow location permission first')},
+{timeout:10000})}
+function setBirthday(){
+let d=prompt('🎂 Your birthday? Format DD-MM e.g. 25-12',birthday)
+if(!d)return
+let parts=d.trim().split('-')
+let day=parseInt(parts[0]),month=parseInt(parts[1])
+if(!day||!month||day<1||day>31||month<1||month>12){alert('Use DD-MM e.g. 25-12');return}
+birthday=(day<10?'0':'')+day+'-'+(month<10?'0':'')+month
+localStorage.setItem('birthday',birthday)
+showBirthday();alert('🎂 Birthday don save: '+birthday)}
+function showBirthday(){
+let box=document.getElementById('birthdayBox')
+if(!birthday){box.style.display='none';return}
+let parts=birthday.split('-')
+let day=parseInt(parts[0]),month=parseInt(parts[1])-1
+let now=new Date()
+let next=new Date(now.getFullYear(),month,day)
+let today=new Date(now.getFullYear(),now.getMonth(),now.getDate())
+if(next<today)next=new Date(now.getFullYear()+1,month,day)
+let days=Math.round((next-today)/86400000)
+box.style.display='block'
+box.innerText=days==0?'🎂🎉 HAPPY BIRTHDAY '+myName()+'! 🎉🎂':'🎂 Your birthday in '+days+' day'+(days==1?'':'s')+' ('+birthday+')'}
+async function weatherBot(){
+try{
+let res=await fetch('https://api.open-meteo.com/v1/forecast?latitude=5.0159&longitude=6.9743&current=temperature_2m,weather_code&timezone=Africa%2FLagos')
+let data=await res.json()
+let temp=Math.round(data.current.temperature_2m)
+let code=data.current.weather_code
+let desc=code==0?'☀️ Clear sky':code<=3?'⛅ Cloudy small':code<=48?'🌫️ Foggy':code<=67?'🌧️ Rain dey fall':code<=82?'🌦️ Rain showers':code>=95?'⛈️ Thunderstorm':'🌦️ Weather dey change'
+return '🌦️ Port Harcourt weather: '+temp+'°C, '+desc
+}catch(e){return '🌦️ Weather no load, network wahala'}}
+function uploadStory(input){
+let file=input.files[0]
+if(!file)return
+let img=new Image()
+img.onload=async function(){
+let canvas=document.createElement('canvas')
+let scale=Math.min(1,300/img.width)
+canvas.width=img.width*scale;canvas.height=img.height*scale
+canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height)
+let small=canvas.toDataURL('image/jpeg',0.4)
+let res=await fetch(BASE+'stories/'+encodeURIComponent(myName())+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:myName(),photo:small,time:Date.now(),expires:Date.now()+86400000})})
+alert(res.ok?'📸 Story don post! E go disappear after 24hrs':'❌ Reject: '+res.status)
+input.value='';loadStories()}
+img.onerror=function(){alert('❌ No fit read photo')}
+img.src=URL.createObjectURL(file)}
+async function loadStories(){
+let res=await fetch(BASE+'stories.json');let data=await res.json()
+let box=document.getElementById('stories');box.innerHTML=''
+if(!data)return
+let list=Object.values(data).filter(function(s){return s.expires>Date.now()&&!blocked.includes(s.name)})
+list.sort(function(a,b){return b.time-a.time})
+for(let i=0;i<list.length;i++){
+let d=document.createElement('div');d.className='story'
+let im=document.createElement('img');im.src=list[i].photo
+let nm=document.createElement('div');nm.innerText=list[i].name
+d.appendChild(im);d.appendChild(nm)
+let s=list[i]
+d.onclick=function(){
+let v=document.getElementById('storyView')
+v.style.display='block';v.innerHTML=''
+let h=document.createElement('p');h.innerText='📸 '+s.name+' • '+new Date(s.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
+let big=document.createElement('img');big.src=s.photo
+let close=document.createElement('button');close.innerText='❌ Close';close.onclick=function(){v.style.display='none'}
+v.appendChild(h);v.appendChild(big);v.appendChild(document.createElement('br'));v.appendChild(close)}
+box.appendChild(d)}}
+function showBoard(){
+let box=document.getElementById('board')
+if(box.style.display=='block'){box.style.display='none';return}
+let counts={}
+for(let i=0;i<lastList.length;i++){
+let n=lastList[i][1].name
+if(n=='LiteBot')continue
+counts[n]=(counts[n]||0)+1}
+let top=Object.entries(counts).sort(function(a,b){return b[1]-a[1]}).slice(0,5)
+box.innerHTML='<b>🏆 Leaderboard (this room)</b><br>'
+if(top.length==0)box.innerHTML+='No message yet'
+let medals=['🥇','🥈','🥉','4️⃣','5️⃣']
+for(let i=0;i<top.length;i++){
+let line=document.createElement('div')
+line.innerText=medals[i]+' '+top[i][0]+' — '+top[i][1]+' messages'
+box.appendChild(line)}
+box.style.display='block'}
+async function startQuiz(){
+let bank=[
+['🧠 QUIZ: Capital of Nigeria na wetin?','abuja'],
+['🧠 QUIZ: How many days dey one week? Type number','7'],
+['🧠 QUIZ: Which colour you get if you mix blue + yellow?','green'],
+['🧠 QUIZ: Biggest ocean for world?','pacific'],
+['🧠 QUIZ: How many players one football team get for field? Type number','11'],
+['🧠 QUIZ: Which animal be king of jungle?','lion'],
+['🧠 QUIZ: 15 + 27 = ? Type number','42'],
+['🧠 QUIZ: Capital of Lagos State na wetin?','ikeja']]
+let q=bank[Math.floor(Math.random()*bank.length)]
+await fetch(DB(),{method:'POST',body:JSON.stringify({name:'LiteBot',avatar:'🤖',text:q[0]+' (first correct answer win 🏆)',quiz:true,answer:q[1],solved:false,time:Date.now()})})
+loadMessages()}
+function toggleExpire(){
+expireMode=!expireMode
+let b=document.getElementById('expireBtn')
+b.innerText=expireMode?'⏳ Disappear ON (1 min)':'⏳ Disappear OFF'
+b.classList.toggle('expireOn',expireMode)
+alert(expireMode?'⏳ Next messages go disappear after 1 minute':'⏳ Disappear don OFF')}
+function renderRooms(){
+let box=document.getElementById('customRooms')
+box.innerHTML=''
+for(let i=0;i<myRooms.length;i++){
+let name=myRooms[i]
+let b=document.createElement('button')
+b.className='roomBtn';b.id='btnRoom_'+clean(name)
+b.innerText='🏠 '+name
+b.onclick=function(){switchRoom('chat_room_'+clean(name),'🏠 '+name+' Room',b.id)}
+box.appendChild(b)}}
+function createRoom(){
+let name=prompt('🏠 Room name e.g. Family, School, Church:\n(Friend type same name to join)')
+if(!name||name.trim()=='')return
+name=name.trim().slice(0,20)
+if(!myRooms.includes(name)){myRooms.push(name);localStorage.setItem('myRooms',JSON.stringify(myRooms))}
+renderRooms()
+switchRoom('chat_room_'+clean(name),'🏠 '+name+' Room','btnRoom_'+clean(name))
+alert('🏠 Welcome to '+name+' Room! Tell friend make e create room with same name: '+name)}
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();installPrompt=e})
+async function installApp(){
+if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null}
+else alert('📱 To install:\nTap browser menu ⋮\nTap Add to Home screen\nTap Install / Add')}
+async function toggleRecord(){
+let btn=document.getElementById('recBtn')
+if(recorder&&recorder.state=='recording'){recorder.stop();return}
+if(!navigator.mediaDevices||!window.MediaRecorder){alert('🎙️ Voice note no work for this browser. Use Chrome.');return}
+try{
+let stream=await navigator.mediaDevices.getUserMedia({audio:true})
+recChunks=[]
+recorder=new MediaRecorder(stream,{audioBitsPerSecond:16000})
+recorder.ondataavailable=function(e){recChunks.push(e.data)}
+recorder.onstop=function(){
+clearTimeout(recTimer)
+btn.innerText='🎙️';btn.classList.remove('recording')
+stream.getTracks().forEach(function(t){t.stop()})
+let blob=new Blob(recChunks,{type:recorder.mimeType||'audio/webm'})
+let reader=new FileReader()
+reader.onload=async function(){
+let body=Object.assign({name:myName(),avatar:avatar,text:reader.result,voice:true,time:Date.now()},expireField())
+let res=await fetch(DB(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+alert(res.ok?'🎙️ Voice note don send!':'❌ Reject: '+res.status)
+loadMessages()}
+reader.readAsDataURL(blob)}
+recorder.start()
+btn.innerText='⏹️';btn.classList.add('recording')
+alert('🎙️ Dey record... tap ⏹️ to send (max 20 seconds)')
+recTimer=setTimeout(function(){if(recorder.state=='recording')recorder.stop()},20000)
+}catch(e){alert('🎙️ Allow microphone first: '+e.message)}}
+async function forwardMsg(m){
+let choice=prompt('➡️ Forward go where?\n1 = 🌍 General\n2 = 👥 Friends\n3 = ⚽ Football')
+let rooms={'1':'messages','2':'chat_friends','3':'chat_football'}
+let target=rooms[choice]
+if(!target)return
+let body={name:myName(),avatar:avatar,text:m.photo||m.voice?m.text:'➡️ Forwarded: '+m.text,time:Date.now()}
+if(m.photo)body.photo=true
+if(m.voice)body.voice=true
+if(m.sticker)body.sticker=true
+let res=await fetch(BASE+target+'.json',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+alert(res.ok?'➡️ Don forward!':'❌ Forward fail: '+res.status)}
+function showProfile(){
+let p=document.getElementById('profile')
+if(profilePic){p.style.backgroundImage='url('+profilePic+')';p.innerText=''}
+else{p.style.backgroundImage='none';p.innerText=avatar}}
+function uploadProfile(input){
+let file=input.files[0]
+if(!file)return
+let img=new Image()
+img.onload=function(){
+let canvas=document.createElement('canvas')
+canvas.width=100;canvas.height=100
+let s=Math.min(img.width,img.height)
+canvas.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,100,100)
+profilePic=canvas.toDataURL('image/jpeg',0.6)
+localStorage.setItem('profilePic',profilePic)
+showProfile();heartbeat();input.value=''
+alert('📷 Profile photo don set!')}
+img.onerror=function(){alert('❌ No fit read photo')}
+img.src=URL.createObjectURL(file)}
+async function loadAnnouncement(){
+let res=await fetch(BASE+'announcement.json');let data=await res.json()
+let box=document.getElementById('announce')
+if(data&&data.text){box.style.display='block';box.innerText='📢 '+data.text}
+else box.style.display='none'}
+async function setAnnouncement(){
+let savedPass=localStorage.getItem('adminPass')
+if(!savedPass){alert('🔐 First set admin password: tap 🧹 Clear Chat');return}
+let pass=prompt('🔐 Enter admin password')
+if(pass!==savedPass){alert('Wrong password ❌');return}
+let text=prompt('📢 Announcement (empty = remove):')
+if(text==null)return
+await fetch(BASE+'announcement.json',{method:'PUT',body:JSON.stringify({text:text.trim(),time:Date.now()})})
+loadAnnouncement();alert('📢 Announcement don set!')}
+function blockUser(name){
+if(!confirm('🚫 Block '+name+'? You no go see their messages again.'))return
+if(!blocked.includes(name))blocked.push(name)
+localStorage.setItem('blocked',JSON.stringify(blocked))
+loadMessages();alert('🚫 '+name+' don block')}
+function showBlocked(){
+if(blocked.length==0){alert('🚫 You never block anybody');return}
+let name=prompt('Blocked: '+blocked.join(', ')+'\nType name to UNBLOCK:')
+if(!name)return
+blocked=blocked.filter(function(b){return b.toLowerCase()!=name.trim().toLowerCase()})
+localStorage.setItem('blocked',JSON.stringify(blocked))
+loadMessages();alert('✅ Don unblock')}
+function uploadPhoto(input){
+let file=input.files[0]
+if(!file)return
+let img=new Image()
+img.onload=async function(){
+try{
+let canvas=document.createElement('canvas')
+let scale=Math.min(1,300/img.width)
+canvas.width=img.width*scale
+canvas.height=img.height*scale
+canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height)
+let small=canvas.toDataURL('image/jpeg',0.4)
+let body=Object.assign({name:myName(),avatar:avatar,text:small,photo:true,time:Date.now()},expireField())
+let res=await fetch(DB(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+alert(res.ok?'✅ Photo don upload!':'❌ Reject: '+res.status)
+input.value='';loadMessages()
+}catch(e){alert('❌ Error: '+e.message)}}
+img.onerror=function(){alert('❌ No fit read photo')}
+img.src=URL.createObjectURL(file)}
+async function copyMsg(text){
+try{await navigator.clipboard.writeText(text);alert('📋 Don copy!')}
+catch(e){alert('Copy no work for this browser')}}
+function isMention(m){
+let first=myName().split(' ')[0].toLowerCase()
+return m.name!=myName()&&!m.photo&&!m.voice&&m.text.toLowerCase().includes('@'+first)}
+function voiceType(){
+let SR=window.SpeechRecognition||window.webkitSpeechRecognition
+if(!SR){alert('🎤 Voice no work for this browser. Use Chrome.');return}
+let rec=new SR();rec.lang='en-NG';rec.interimResults=false
+document.getElementById('chatInput').placeholder='🎤 Dey listen... talk now'
+rec.onresult=function(e){
+document.getElementById('chatInput').value=e.results[0][0].transcript
+document.getElementById('chatInput').placeholder='Type message...'}
+rec.onerror=function(){document.getElementById('chatInput').placeholder='Type message...';alert('🎤 No hear you, try again')}
+rec.onend=function(){document.getElementById('chatInput').placeholder='Type message...'}
+rec.start()}
+async function clearChat(){
+let savedPass=localStorage.getItem('adminPass')
+if(!savedPass){
+let newPass=prompt('🔐 First time: set admin password for Clear Chat')
+if(!newPass)return
+localStorage.setItem('adminPass',newPass);savedPass=newPass
+alert('Admin password don set 🔐 No forget am!');return}
+let pass=prompt('🔐 Enter admin password')
+if(pass!==savedPass){alert('Wrong password ❌');return}
+if(!confirm('🧹 Clear ALL messages for this room?'))return
+if(!confirm('Sure sure? E no fit come back!'))return
+await fetch(DB(),{method:'DELETE'})
+lastCount=-1;loadMessages();alert('Chat don clear 🧹')}
+async function sendSticker(s){await postMsg(s,{sticker:true})}
+async function postMsg(text,extra){
+let body=Object.assign({name:myName(),avatar:avatar,text:text,time:Date.now()},expireField())
+if(extra)Object.assign(body,extra)
+await fetch(DB(),{method:'POST',body:JSON.stringify(body)})
+loadMessages()}
+async function createPoll(){
+let q=prompt('Poll question e.g. Football today?')
+if(!q||q.trim()=='')return
+await postMsg('🗳️ POLL: '+q.trim(),{poll:true,yes:0,no:0})}
+async function vote(key,choice,yes,no){
+let done=JSON.parse(localStorage.getItem('voted')||'[]')
+let id=room+'/'+key
+if(done.includes(id)){alert('You don already vote 🗳️');return}
+done.push(id);localStorage.setItem('voted',JSON.stringify(done))
+let body={}
+body[choice]=((choice=='yes'?yes:no)||0)+1
+await fetch(BASE+room+'/'+key+'.json',{method:'PATCH',body:JSON.stringify(body)})
+loadMessages()}
+async function playGame(){
+let guess=prompt('🎲 Guess number 1 to 10:')
+if(guess==null)return
+let g=parseInt(guess)
+if(isNaN(g)||g<1||g>10){alert('Enter 1 to 10');return}
+let answer=Math.floor(Math.random()*10)+1
+let result=g==answer?'🎉 WIN!':'😅 Lose, answer na '+answer
+await postMsg('🎲 Game: I guess '+g+' — '+result)}
+async function shareApp(){
+let data={title:'LiteChat NG',text:'Join my LiteChat NG 😎 Chat more, spend less data!',url:location.href}
+if(navigator.share){try{await navigator.share(data)}catch(e){}}
+else{await navigator.clipboard.writeText(data.text+' '+data.url);alert('Link don copy! Paste send friend 🔗')}}
+function setStatus(){
+statusText=document.getElementById('statusInput').value.trim()
+localStorage.setItem('status',statusText)
+heartbeat();alert('Status don set 💬')}
+function clean(n){return n.toLowerCase().replace(/[^a-z0-9]/g,'')}
+function startDM(other){
+if(other==myName())return
+let pair=[clean(myName()),clean(other)].sort()
+room='chat_dm_'+pair[0]+'_'+pair[1]
+lastCount=-1;clearUnread();cancelReply()
+document.getElementById('roomTitle').innerText='🔐 DM with '+other
+let bs=document.querySelectorAll('.roomBtn')
+for(let i=0;i<bs.length;i++)bs[i].classList.remove('activeRoom')
+document.getElementById('messages').innerHTML=''
+loadMessages()}
+function setTyping(){
+if(!isTyping){isTyping=true;heartbeat()}
+clearTimeout(typingTimer)
+typingTimer=setTimeout(function(){isTyping=false;heartbeat()},3000)}
+function setAvatar(a){avatar=a;localStorage.setItem('avatar',a);profilePic='';localStorage.removeItem('profilePic');showProfile();heartbeat()}
+async function editMsg(key,oldText){
+let t=prompt('Edit message:',oldText)
+if(t==null||t.trim()=='')return
+await fetch(BASE+room+'/'+key+'.json',{method:'PATCH',body:JSON.stringify({text:t.trim()+' (edited)'})})
+loadMessages()}
+async function pinMsg(key,isPinned){
+await fetch(BASE+room+'/'+key+'.json',{method:'PATCH',body:JSON.stringify({pinned:!isPinned})})
+loadMessages()}
+async function react(key,field,current){
+let done=JSON.parse(localStorage.getItem('reacted')||'[]')
+let id=room+'/'+key+'/'+field
+if(done.includes(id)){alert('You don already react this one');return}
+done.push(id);localStorage.setItem('reacted',JSON.stringify(done))
+let body={};body[field]=(current||0)+1
+await fetch(BASE+room+'/'+key+'.json',{method:'PATCH',body:JSON.stringify(body)})
+loadMessages()}
+function setReply(name,text){
+replyTo=name+': '+text.slice(0,40)
+let bar=document.getElementById('replyBar')
+bar.style.display='block'
+bar.innerHTML='↩️ Replying to <b></b> <span style="float:right;cursor:pointer" onclick="cancelReply()">❌</span>'
+bar.querySelector('b').innerText=replyTo
+document.getElementById('chatInput').focus()}
+function cancelReply(){replyTo='';document.getElementById('replyBar').style.display='none'}
+function clearUnread(){unread=0;let u=document.getElementById('unread');u.style.display='none';document.title='LiteChat NG'}
+function showUnread(){let u=document.getElementById('unread');if(unread>0){u.innerText='🔔 '+unread+' new';u.style.display='inline-block';document.title='('+unread+') LiteChat NG'}}
+async function heartbeat(){
+let n=myName();if(!n)return
+await fetch(BASE+'presence/'+encodeURIComponent(n)+'.json',{method:'PUT',body:JSON.stringify({name:n,avatar:avatar,pic:profilePic,status:statusText,typing:isTyping,time:Date.now()})})
+loadOnline();loadAnnouncement();loadStories()}
+async function loadOnline(){
+let res=await fetch(BASE+'presence.json');let data=await res.json()
+let box=document.getElementById('online')
+box.innerHTML='<b>Online</b><br>'
+let now=Date.now();let found=false;othersOnline=false
+if(data){let list=Object.values(data)
+for(let i=0;i<list.length;i++){if(now-list[i].time<30000){found=true
+if(list[i].name!=myName())othersOnline=true
+let line=document.createElement('div')
+line.appendChild(document.createTextNode('🟢 '))
+if(list[i].pic){let im=document.createElement('img');im.src=list[i].pic;line.appendChild(im);line.appendChild(document.createTextNode(' '))}
+let s=document.createElement('span')
+s.className='dmName'
+s.innerText=(list[i].pic?'':(list[i].avatar||'')+' ')+list[i].name+(list[i].name==myName()?' (you)':'')
+let other=list[i].name
+s.onclick=function(){startDM(other)}
+line.appendChild(s)
+if(list[i].status)line.appendChild(document.createTextNode(' 💬 '+list[i].status))
+if(list[i].typing&&list[i].name!=myName())line.appendChild(document.createTextNode(' ✍️ typing...'))
+box.appendChild(line)}}}
+if(!found)box.innerHTML+='🟢 '+avatar+' '+myName()+' (you)<br>'
+box.innerHTML+='🟢 🤖 LiteBot'}
+setInterval(function(){if(document.getElementById('chat').style.display=='block')heartbeat()},10000)
+async function deleteMsg(key){
+if(!confirm('Delete this message?'))return
+await fetch(BASE+room+'/'+key+'.json',{method:'DELETE'})
+lastCount=-1;loadMessages()}
+function switchRoom(r,title,btn){
+room=r;lastCount=-1;clearUnread();cancelReply()
+document.getElementById('searchInput').value=''
+document.getElementById('roomTitle').innerText=title
+let bs=document.querySelectorAll('.roomBtn')
+for(let i=0;i<bs.length;i++)bs[i].classList.remove('activeRoom')
+let el=document.getElementById(btn)
+if(el)el.classList.add('activeRoom')
+document.getElementById('messages').innerHTML=''
+loadMessages()}
+function quickReply(t){document.getElementById('chatInput').value=t;sendMessage()}
+function beep(){try{let c=new AudioContext();let o=c.createOscillator();o.frequency.value=800;o.connect(c.destination);o.start();o.stop(c.currentTime+0.2)}catch(e){}}
+function changeTheme(color){let b=document.querySelectorAll('button');for(let i=0;i<b.length;i++)if(!b[i].classList.contains('avatarBtn')&&!b[i].classList.contains('stickerBtn'))b[i].style.background=color;document.getElementById('profile').style.backgroundColor=color}
+function joinChat(){
+let name=myName()
+let phone=document.getElementById('phone').value
+let msg=document.getElementById('message')
+if(name==''){msg.innerText='Enter your name first';msg.style.color='red'}
+else if(phone.length<11){msg.innerText='Phone number too short';msg.style.color='red'}
+else if(phone[0]!='0'){msg.innerText='Number must start with 0';msg.style.color='red'}
+else{msg.innerText='Welcome '+name+'!';msg.style.color='green'
+localStorage.setItem('name',name);localStorage.setItem('phone',phone)
+showProfile();renderRooms();showBirthday();applyWallpaper();applyTextSize()
+document.getElementById('statusInput').value=statusText
+document.getElementById('joinForm').style.display='none'
+document.getElementById('chat').style.display='block'
+heartbeat();loadMessages()}}
+async function loadMessages(){
+let res=await fetch(DB());let data=await res.json()
+let box=document.getElementById('messages')
+let q=document.getElementById('searchInput').value.toLowerCase().trim()
+box.innerHTML=''
+let list=data?Object.entries(data):[]
+list=list.filter(function(e){return !e[1].expires||e[1].expires>Date.now()})
+list.sort(function(a,b){return a[1].time-b[1].time})
+lastList=list
+currentQuiz=null
+for(let i=list.length-1;i>=0;i--){if(list[i][1].quiz&&!list[i][1].solved){currentQuiz={key:list[i][0],answer:list[i][1].answer};break}}
+if(lastCount>=0&&list.length>lastCount){
+let fresh=list.slice(lastCount)
+for(let i=0;i<fresh.length;i++){if(fresh[i][1].name!=myName()&&!blocked.includes(fresh[i][1].name))unread++;if(isMention(fresh[i][1]))beep()}
+showUnread()}
+lastCount=list.length
+let pinBox=document.getElementById('pinned');pinBox.style.display='none'
+for(let i=list.length-1;i>=0;i--){if(list[i][1].pinned){pinBox.style.display='block';pinBox.innerText='📌 '+list[i][1].name+': '+(list[i][1].photo?'📸 Photo':list[i][1].voice?'🎙️ Voice note':list[i][1].text.slice(0,80));break}}
+let shown=0
+let lastDate=''
+let today=new Date().toDateString()
+let yesterday=new Date(Date.now()-86400000).toDateString()
+for(let i=0;i<list.length;i++){let key=list[i][0];let m=list[i][1]
+if(blocked.includes(m.name)&&m.name!=myName())continue
+if(q&&!(m.name+' '+(m.photo||m.voice?'':m.text)).toLowerCase().includes(q))continue
+shown++
+let d=new Date(m.time).toDateString()
+if(d!=lastDate){lastDate=d
+let div=document.createElement('div')
+let label=d==today?'Today':(d==yesterday?'Yesterday':new Date(m.time).toLocaleDateString([],{day:'numeric',month:'short',year:'numeric'}))
+div.innerHTML='<span class="dateDiv">📅 '+label+'</span>'
+box.appendChild(div)}
+let p=document.createElement('p')
+p.className=(m.name==myName())?'me':'other'
+if(isMention(m))p.classList.add('mention')
+let t=new Date(m.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+(m.expires?' ⏳':'')
+if(m.sticker){p.innerHTML='<span class="sticker"></span><br><small></small>';p.querySelector('.sticker').innerText=m.text;p.querySelector('small').innerText=(m.avatar||'')+' '+m.name+' '+t}
+else if(m.photo){p.innerText=(m.avatar||'')+' '+m.name+' '+t;let img=document.createElement('img');img.src=m.text;img.alt='photo';p.appendChild(document.createElement('br'));p.appendChild(img)}
+else if(m.voice){p.innerText=(m.avatar||'')+' '+m.name+' 🎙️ '+t;let au=document.createElement('audio');au.controls=true;au.src=m.text;p.appendChild(document.createElement('br'));p.appendChild(au)}
+else p.innerText=(m.avatar||'🤖')+' '+m.name+': '+m.text+' '+t
+if(m.name==myName()){let tick=document.createElement('span');tick.className='seen';tick.innerText=othersOnline?'✓✓':'✓';p.appendChild(tick)}
+let reactions=[['❤️','likes'],['😂','rLaugh'],['🔥','rFire'],['👍','rLike']]
+for(let j=0;j<reactions.length;j++){
+let sp=document.createElement('span');sp.className='del'
+sp.innerText=reactions[j][0]+(m[reactions[j][1]]?' '+m[reactions[j][1]]:'')
+let field=reactions[j][1];let cur=m[field]
+sp.onclick=function(){react(key,field,cur)}
+p.appendChild(sp)}
+let label=m.photo?'📸 Photo':m.voice?'🎙️ Voice note':m.text
+let cp=document.createElement('span');cp.className='del';cp.innerText='📋';cp.onclick=function(){copyMsg(m.photo||m.voice?label+' from '+m.name:m.text)};p.appendChild(cp)
+let fw=document.createElement('span');fw.className='del';fw.innerText='➡️';fw.onclick=function(){forwardMsg(m)};p.appendChild(fw)
+let r=document.createElement('span');r.className='del';r.innerText='↩️';r.onclick=function(){setReply(m.name,label)};p.appendChild(r)
+let pin=document.createElement('span');pin.className='del';pin.innerText='📌';pin.onclick=function(){pinMsg(key,m.pinned)};p.appendChild(pin)
+if(m.name==myName()&&!m.photo&&!m.voice){
+let e=document.createElement('span');e.className='del';e.innerText='✏️';e.onclick=function(){editMsg(key,m.text)};p.appendChild(e)}
+if(m.name==myName()){
+let d2=document.createElement('span');d2.className='del';d2.innerText='🗑️';d2.onclick=function(){deleteMsg(key)};p.appendChild(d2)}
+else if(m.name!='LiteBot'){
+let bl=document.createElement('span');bl.className='del';bl.innerText='🚫';let bn=m.name;bl.onclick=function(){blockUser(bn)};p.appendChild(bl)}
+if(m.poll){
+let br=document.createElement('br');p.appendChild(br)
+let yb=document.createElement('button');yb.className='voteBtn';yb.innerText='✅ Yes '+(m.yes||0);yb.onclick=function(){vote(key,'yes',m.yes,m.no)};p.appendChild(yb)
+let nb=document.createElement('button');nb.className='voteBtn';nb.style.background='red';nb.innerText='❌ No '+(m.no||0);nb.onclick=function(){vote(key,'no',m.yes,m.no)};p.appendChild(nb)}
+box.appendChild(p)}
+if(q&&shown==0)box.innerHTML='<p>No message match 🔍</p>'
+if(!q)box.scrollTop=box.scrollHeight}
+setInterval(function(){if(document.getElementById('chat').style.display=='block')loadMessages()},3000)
+function calcBot(text){
+let expr=text.toLowerCase().replace('calc','').replace('calculate','').replace('wetin be','').replace('?','').replace(/x/g,'*').replace(/÷/g,'/').trim()
+if(!/^[0-9+\-*/.() ]+$/.test(expr))return ''
+if(!/[+\-*/]/.test(expr))return ''
+try{
+let ans=Function('return ('+expr+')')()
+if(typeof ans!='number'||!isFinite(ans))return ''
+return '🧮 '+expr+' = '+(Math.round(ans*1000000)/1000000)
+}catch(e){return ''}}
+async function sendMessage(){
+let name=myName()
+let text=document.getElementById('chatInput').value
+if(text=='')return
+isTyping=false;heartbeat()
+let fullText=replyTo?('↩️ '+replyTo+' | '+text):text
+cancelReply();clearUnread()
+count++;document.getElementById('counter').innerText='Messages sent: '+count
+document.getElementById('chatInput').value=''
+let body=Object.assign({name:name,avatar:avatar,text:fullText,time:Date.now()},expireField())
+await fetch(DB(),{method:'POST',body:JSON.stringify(body)})
+loadMessages()
+if(currentQuiz&&text.trim().toLowerCase()==currentQuiz.answer){
+let qk=currentQuiz.key;currentQuiz=null
+await fetch(BASE+room+'/'+qk+'.json',{method:'PATCH',body:JSON.stringify({solved:true})})
+setTimeout(async function(){
+await fetch(DB(),{method:'POST',body:JSON.stringify({name:'LiteBot',avatar:'🤖',text:'🎉 CORRECT! '+name+' don win quiz 🏆',time:Date.now()})})
+loadMessages();beep()},800)
+return}
+if(room.startsWith('chat_dm_'))return
+let low=text.toLowerCase().trim();let bot=calcBot(text)
+if(bot){}
+else if(low.startsWith('translate'))bot=translateBot(text)
+else if(low.includes('proverb'))bot=proverbBot()
+else if(low.includes('weather'))bot=await weatherBot()
+else if(low.includes('time'))bot='🕐 Time na '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
+else if(low.includes('date')||low.includes('today'))bot='📅 Today na '+new Date().toLocaleDateString([],{weekday:'long',day:'numeric',month:'long',year:'numeric'})
+else if(low.includes('who made you')||low.includes('your creator'))bot='Na Shidobani build LiteChat NG! 👑'
+else if(low=='hi'||low.startsWith('hi '))bot='Hi '+name+'! How far?'
+else if(low.includes('wassup'))bot='Wassup! I dey, you nko?'
+else if(low.includes('hello'))bot='Hello! How far?'
+else if(low.includes('how far'))bot='I dey fine, you nko?'
+else if(low.includes('bye'))bot='Bye bye, take care!'
+else if(low.includes('your name'))bot='My name na LiteBot!'
+else if(low.includes('joke')){let j=['Why phone no dey hungry? E get plenty data to chop! 😂','Why computer cold? E forget to close Windows! 😂','Wetin network tell phone? I dey come, no vex! 😂'];bot=j[Math.floor(Math.random()*j.length)]}
+else if(low.includes('data'))bot='LiteChat no dey chop data! 📶'
+else if(low.includes('football'))bot='⚽ Enter Football Room, gist dey there!'
+if(bot!=''){document.getElementById('typing').style.display='block'
+setTimeout(async function(){document.getElementById('typing').style.display='none'
+await fetch(DB(),{method:'POST',body:JSON.stringify({name:'LiteBot',avatar:'🤖',text:bot,time:Date.now()})})
+loadMessages();beep()},2000)}}
+async function leaveChat(){
+await fetch(BASE+'presence/'+encodeURIComponent(myName())+'.json',{method:'DELETE'})
+localStorage.removeItem('name');localStorage.removeItem('phone');document.getElementById('chat').style.display='none';document.getElementById('joinForm').style.display='block';document.getElementById('message').innerText='You don leave chat'}
+function addEmoji(e){document.getElementById('chatInput').value+=e;document.getElementById('chatInput').focus()}
+let isDark=false
+function darkMode(){if(!isDark){document.body.style.background='black';document.body.style.color='white';isDark=true}else{document.body.style.background='white';document.body.style.color='black';isDark=false}}
+let saved=localStorage.getItem('name')
+if(saved){document.getElementById('name').value=saved;showProfile();renderRooms();showBirthday();applyWallpaper();applyTextSize();document.getElementById('statusInput').value=statusText;document.getElementById('message').innerText='Welcome back '+saved+'!';document.getElementById('joinForm').style.display='none';document.getElementById('chat').style.display='block';heartbeat();loadMessages()}
+</script></body></html>
